@@ -1,0 +1,8 @@
+data/raw/
+data/interim/
+data/processed/
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.DS_Store
+.env

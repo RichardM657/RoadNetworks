@@ -1,0 +1,14 @@
+datensatz,bedingung,klasse,erfassungsform,entscheidung,begruendung
+osm,highway=footway AND footway=sidewalk,gehsteig,eigene_linie,drin,Explicitly tagged roadside sidewalk with its own geometry.
+osm,highway=footway AND footway IS NULL,TBD,eigene_linie,TBD,Could be a sidewalk or a free-standing path. Rule still to be defined, probably proximity to a carriageway.
+osm,sidewalk=both,gehsteig,achsbezogen,drin,Sidewalk recorded as an attribute on the carriageway. Counts for both sides.
+osm,sidewalk=left,gehsteig,achsbezogen,drin,As above one side only.
+osm,sidewalk=right,gehsteig,achsbezogen,drin,As above one side only.
+osm,sidewalk=no,kein_gehsteig,achsbezogen,drin,Explicit negative statement. More informative than a missing tag so tracked separately.
+osm,highway=pedestrian,fussgaengerzone,eigene_linie,drin,Pedestrian zone. Own class.
+osm,highway=path AND foot=designated,freistehender_fussweg,eigene_linie,drin,Usually a free-standing path. Belongs to the non-axis category in WP3.
+osm,highway=steps,freistehender_fussweg,eigene_linie,drin,Stairs. Non-axis category in WP3.
+osm,highway=living_street,,achsbezogen,raus,Shared-surface residential street is not a sidewalk.
+gip,BASETYPE=TBD,gehsteig,achsbezogen,TBD,Resolve the BASETYPE values via LUT_BASETYPE. Cross-check against BIKEHIKE pedestrian permission.
+gip,BASETYPE=TBD,gemischt_fuss_rad,achsbezogen,TBD,Shared foot and cycle strip if such a BASETYPE exists.
+gip,edge classified as footpath,freistehender_fussweg,eigene_linie,TBD,Verify whether GIP has own edges for free-standing paths and stairs. See open question 3 in WP1/WP2.
