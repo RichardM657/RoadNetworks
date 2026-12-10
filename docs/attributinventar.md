@@ -13,7 +13,7 @@ populated share, not just the presence of the field.
 | `BASETYPE` | kind of strip | | resolve via LUT_BASETYPE |
 | `EDGEPERCFROM` | from position, percent of edge | | |
 | `EDGEPERCTO` | to position, percent of edge | | |
-| `OFFSETAVG` | distance from centre axis, sign gives the side | | negative means left |
+| `offset_average` (old `OFFSETAVG`) | distance from centre axis, sign gives the side | 100 % (Krems Gehweg) | **positive = left, negative = right** of the digitising direction (verified geometrically 2026-12-10) |
 | `WIDTHAVERAGE` | average width | | |
 | `WIDTHMIN` | minimum width | | |
 

@@ -20,6 +20,30 @@ All packages come from conda-forge only; mixing with Anaconda's `defaults`
 channel is the usual cause of broken GDAL installs. QGIS is installed separately
 (standalone installer from qgis.org).
 
+## Running the pipeline
+
+Scripts in `src/` are run from the repository root, in work-package order. Each
+one reads only from `data/raw/` or earlier outputs and rebuilds its outputs
+completely.
+
+| Step | Script | Output |
+| --- | --- | --- |
+| WP1.2 boundaries | `python src/wp1_gebiete.py` | `data/interim/gebiete.gpkg`, `data/interim/<gebiet>.geojson` |
+| WP1.3 OSM | `python src/wp1_osm.py` | `data/interim/osm/austria_20260430.osm.pbf` (once), `data/interim/osm/<gebiet>_osm.gpkg` |
+| WP1.4 GIP | `python src/wp1_gip.py` | `data/interim/gip/<gebiet>_gip.gpkg` |
+| WP1.5 check | `python src/wp1_check.py` | none; fails if any WP1 output has the wrong CRS, is empty, lies elsewhere or has the wrong GIP version |
+
+The table grows as scripts are added. Raw data must be fetched first, see
+[`docs/datenstand.md`](docs/datenstand.md).
+
+## Adding a study area
+
+Study areas are defined only in `src/config.py` (`STUDY_AREAS`). To add one, add
+a line with its name and code as in the Statistik Austria municipality layer
+(any Austrian municipality, or a Vienna district as `Wien-<Name>`), then rerun
+the pipeline. Scope limit: boundaries come from Statistik Austria and GIP covers
+Austria only, so areas outside Austria are not supported.
+
 ## Layout
 
 ```

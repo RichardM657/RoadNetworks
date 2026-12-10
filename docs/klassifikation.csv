@@ -15,11 +15,22 @@ osm,sidewalk:both=separate,anderswo,gehsteig,eigene_linie,verwenden,Namespaced s
 osm,sidewalk:left=separate,anderswo,gehsteig,eigene_linie,verwenden,Namespaced separate one side.
 osm,sidewalk:right=separate,anderswo,gehsteig,eigene_linie,verwenden,Namespaced separate one side.
 osm,highway=pedestrian AND NOT area,vorhanden,fussgaengerzone,eigene_linie,verwenden,Pedestrian zone drawn as a line.
-osm,highway=pedestrian AND area=yes,vorhanden,fussgaengerzone,flaeche,verwenden,Pedestrian zone drawn as an area. Lives in the multipolygons layer and goes into the non-axis category in WP3.
+osm,highway=pedestrian AND (area=yes OR type=multipolygon),vorhanden,fussgaengerzone,flaeche,verwenden,Pedestrian zone drawn as an area: a closed way with area=yes or a multipolygon relation (which is an area without area=yes). Lives in the multipolygons layer and goes into the non-axis category in WP3.
 osm,highway=footway AND area=yes,vorhanden,freistehender_fussweg,flaeche,verwenden,Footway drawn as an area. Rare but exists. Non-axis category.
-osm,highway=path AND foot=designated,vorhanden,freistehender_fussweg,eigene_linie,verwenden,Usually a free-standing path. Non-axis category in WP3.
+osm,highway=path AND foot=designated AND NOT bicycle=designated,vorhanden,freistehender_fussweg,eigene_linie,verwenden,Usually a free-standing path. Non-axis category in WP3. Paths also designated for bicycles are shared foot and cycle ways (rule below).
+osm,highway=path AND foot=designated AND bicycle=designated,vorhanden,gemischt_fuss_rad,eigene_linie,verwenden,Shared foot and cycle way (Austrian sign Geh- und Radweg). Counterpart of GIP base_type 36.
+osm,highway=cycleway AND foot=designated,vorhanden,gemischt_fuss_rad,eigene_linie,verwenden,Shared foot and cycle way tagged from the cycle side. Same meaning as the path variant; counterpart of GIP base_type 36.
+osm,highway=footway AND footway=crossing,vorhanden,querung,eigene_linie,ignorieren,Crossing over the carriageway. Runs across and not along the street so it does not fit the reference segments; counted separately. Counterpart of GIP base_type 21 and 37.
 osm,highway=steps,vorhanden,freistehender_fussweg,eigene_linie,verwenden,Stairs. Non-axis category in WP3.
 osm,highway=living_street,nicht_zutreffend,nicht_zutreffend,keine,ignorieren,Ordinary carriageway with a shared surface. Whether it has a sidewalk is decided by its own sidewalk tags like any other street so it needs no rule of its own.
-gip,BASETYPE=TBD,vorhanden,gehsteig,achsbezogen,TBD,Resolve the BASETYPE values via LUT_BASETYPE. Cross-check against pedestrian permission in BIKEHIKE.
-gip,BASETYPE=TBD,vorhanden,gemischt_fuss_rad,achsbezogen,TBD,Shared foot and cycle strip if such a BASETYPE exists.
-gip,edge classified as footpath,vorhanden,freistehender_fussweg,eigene_linie,TBD,Verify whether GIP has own edges for free-standing paths and stairs. See open question 3 in docs/01.
+gip,edge.form_of_way=15,vorhanden,freistehender_fussweg,eigene_linie,verwenden,Edge is itself a footpath (LUT_FORM_OF_WAY 015 Fussweg). Edge rules take precedence over strip rules so strips on such edges are not counted twice.
+gip,edge.form_of_way IN (16),vorhanden,freistehender_fussweg,eigene_linie,verwenden,Footpath partly inside a building: passage. WP3 names passages explicitly as non-axis infrastructure.
+gip,edge.form_of_way IN (18 21),vorhanden,freistehender_fussweg,eigene_linie,verwenden,Stairs incl. stairs partly inside a building. Counterpart of OSM highway=steps.
+gip,edge.form_of_way IN (26 701),vorhanden,freistehender_fussweg,eigene_linie,verwenden,Ramp for non-motorised traffic incl. partly inside a building.
+gip,edge.form_of_way=14,vorhanden,fussgaengerzone,eigene_linie,verwenden,Pedestrian zone. GIP stores it as an edge (line) not as an area; OSM may draw the same zone as an area.
+gip,edge.form_of_way=504,vorhanden,gemischt_fuss_rad,eigene_linie,verwenden,Edge is itself a shared foot and cycle way. Counterpart of OSM cycleway or path with foot=designated.
+gip,edge.form_of_way IN (22 23 24 25),vorhanden,nicht_zutreffend,eigene_linie,ignorieren,Escalator or lift. Vertical connection whose length has no meaning for coverage.
+gip,linear_use.base_type=7 AND edge is road,vorhanden,gehsteig,achsbezogen,verwenden,Gehweg strip on a road edge (form_of_way not in the pedestrian list above). Side from the sign of offset_average: positive = left and negative = right of the digitising direction. Offset 0 (Krems 27 strips) gives no side: counts as at least one side.
+gip,linear_use.base_type=36 AND edge is road,vorhanden,gemischt_fuss_rad,achsbezogen,verwenden,Geh- und Radweg strip along a road edge. Side as above.
+gip,linear_use.base_type IN (21 23 37),vorhanden,querung,achsbezogen,ignorieren,Schutzweg / Schutzweg und Radfahrueberfahrt / Fussgaengerstreifen. Crossing across the road; counted separately like OSM footway=crossing.
+gip,linear_use.base_type IN (41 44 45 46),vorhanden,nicht_zutreffend,eigene_linie,ignorieren,In-building strips. Already counted through the edge rules (form_of_way 16 / 21 / 25 / 26) so ignored at strip level to avoid double counting.

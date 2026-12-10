@@ -20,8 +20,8 @@ the design decisions. The work packages each have their own file:
 
 ## Current status
 
-WP1 in progress. Boundaries done, GIP 2604 and OSM history file downloaded
-and verified. See the status table in `docs/00-overview.md` and keep it current.
+WP1 data part done: boundaries, OSM and GIP extracts for both areas
+(`src/wp1_gebiete.py`, `src/wp1_osm.py`, `src/wp1_gip.py`). WP2 next. See the status table in `docs/00-overview.md` and keep it current.
 GIP uses the GIP 2.0 format: field names in the older parts of docs/01 are
 outdated, see "Findings 2026-12-07" in WP1.4. Both datasets are aligned to the
 vintage 2026-04-30 (`docs/datenstand.md`). `data/` is a junction to
@@ -51,6 +51,13 @@ vintage 2026-04-30 (`docs/datenstand.md`). `data/` is a junction to
 7. **Mark assumptions.** Where a decision is made without confirmation from the
    supervisor or the documentation, write it down as an assumption in the relevant
    docs file rather than burying it in code.
+8. **Reproducible and reusable for other areas.** Study areas are defined only
+   in `src/config.py` (`STUDY_AREAS`). Scripts in `src/` loop over the configured
+   areas and never hardcode an area name, code or bounding box; adding a
+   municipality should mean adding one entry there and rerunning. Each script
+   documents its inputs and outputs and can be rerun from the raw files. Applies
+   where this is possible with reasonable effort; where it is not, say so and
+   record it as a limitation. Exploration code may stay area-specific.
 
 ## Stack
 

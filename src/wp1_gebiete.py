@@ -1,7 +1,10 @@
-"""WP1.2: study-area boundaries and Krems Zählsprengel.
+"""WP1.2: study-area boundaries and their Zählsprengel, for every configured area.
+
+Areas come from config.STUDY_AREAS; nothing area-specific is hardcoded here.
 
 Input:  data/raw/statistik_austria/{GEM,ZSP}_<vintage>.geojson  (never modified)
-Output: data/interim/gebiete.gpkg   layers `gebiete`, `zaehlsprengel_krems` (EPSG:3416)
+Output: data/interim/gebiete.gpkg   layers `gebiete`, `zaehlsprengel` (EPSG:3416,
+                                    both with a `gebiet` column)
         data/interim/<gebiet>.geojson  one polygon per area in WGS84, for osmium
 
 Run from the repository root:  python src/wp1_gebiete.py
@@ -57,22 +60,27 @@ def main():
     gebiete = select_areas(gem).to_crs(C.TARGET_CRS)
     describe(gebiete, "gebiete")
 
-    code = C.STUDY_AREAS[C.ZSP_AREA]["g_id"]
-    zs = zsp.loc[zsp["g_id"].str.startswith(code), ["g_id", "g_name", "geometry"]]
-    zs = zs.to_crs(C.TARGET_CRS).reset_index(drop=True)
-    print(f"\nzaehlsprengel_{C.ZSP_AREA}: {len(zs)} rows")
-    print(zs.drop(columns="geometry").head(5).to_string(index=False))
-    print(f"  area range {zs.area.min()/1e6:.3f} .. {zs.area.max()/1e6:.2f} km2")
-
-    area_poly = gebiete.loc[gebiete.gebiet == C.ZSP_AREA].geometry.iloc[0]
-    union = zs.union_all()
-    diff = union.symmetric_difference(area_poly).area
-    print(f"  union vs. municipality: {union.area/1e6:.3f} vs {area_poly.area/1e6:.3f} km2, "
-          f"symmetric difference {diff:.1f} m2")
+    print("\nzaehlsprengel (codes begin with the unit's code):")
+    parts = []
+    for gebiet, spec in C.STUDY_AREAS.items():
+        zs = zsp.loc[zsp["g_id"].str.startswith(spec["g_id"]), ["g_id", "g_name", "geometry"]]
+        if zs.empty:
+            raise ValueError(f"{gebiet}: no Zählsprengel with prefix {spec['g_id']}")
+        zs = zs.to_crs(C.TARGET_CRS).assign(gebiet=gebiet)
+        area_poly = gebiete.loc[gebiete.gebiet == gebiet].geometry.iloc[0]
+        union = zs.union_all()
+        diff = union.symmetric_difference(area_poly).area
+        print(f"  {gebiet:8s} {len(zs):4d} units, {zs.area.min()/1e6:.3f} .. "
+              f"{zs.area.max()/1e6:.2f} km2; union vs. area: symmetric difference {diff:.1f} m2")
+        parts.append(zs)
+    zs_all = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=C.TARGET_CRS)
+    zs_all = zs_all[["gebiet", "g_id", "g_name", "geometry"]]
 
     C.INTERIM.mkdir(parents=True, exist_ok=True)
+    if C.GEBIETE_GPKG.exists():
+        C.GEBIETE_GPKG.unlink()  # derived file, rebuilt completely on every run
     gebiete.to_file(C.GEBIETE_GPKG, layer="gebiete", driver="GPKG")
-    zs.to_file(C.GEBIETE_GPKG, layer=f"zaehlsprengel_{C.ZSP_AREA}", driver="GPKG")
+    zs_all.to_file(C.GEBIETE_GPKG, layer="zaehlsprengel", driver="GPKG")
     print(f"\nwrote {C.GEBIETE_GPKG.relative_to(C.ROOT)}")
 
     for gebiet in C.STUDY_AREAS:

@@ -11,10 +11,10 @@ actually stored. Getting this wrong is expensive to correct later.
 
 - [x] environment set up, `osmium-tool` and QGIS working
 - [x] boundaries for Krems and Vienna 5th district as one file, plus Krems Zählsprengel
-- [ ] OSM extract of both areas as GeoPackage, download date recorded
-- [ ] GIP extract of both areas as GeoPackage, same download date
-- [ ] everything in EPSG:3416, verified rather than assumed
-- [ ] `docs/datenstand.md` filled in
+- [x] OSM extract of both areas as GeoPackage, download date recorded
+- [x] GIP extract of both areas as GeoPackage, same reference date (2026-04-30, see datenstand.md)
+- [x] everything in EPSG:3416, verified rather than assumed
+- [ ] `docs/datenstand.md` filled in (orthophotos still missing, needed for WP4)
 - [ ] `docs/attributinventar.md` filled in, intersection marked
 - [ ] `docs/klassifikation.csv` filled in
 - [ ] side question decided (left/right distinguishable or not)
@@ -99,7 +99,9 @@ Krems one connected area without holes?
 Implemented in `src/wp1_gebiete.py`, study areas defined in `src/config.py`.
 Result: Krems 51.70 km², Margareten 2.01 km², each one polygon without holes;
 33 Zählsprengel in Krems (0.04 to 7.84 km²), whose union equals the municipality
-exactly. Visual check in QGIS 3.44 LTR done 2026-12-07 against a web basemap:
+exactly. Since 2026-12-10 the script cuts Zählsprengel for every configured
+area into one layer `zaehlsprengel` with a `gebiet` column (Margareten: 37
+units, 0.02 to 0.11 km², union also exact). Visual check in QGIS 3.44 LTR done 2026-12-07 against a web basemap:
 Krems sits on the north bank of the Danube, Margareten borders Mariahilf across
 the Wien river. Both as expected.
 
@@ -114,9 +116,49 @@ osmium time-filter data/raw/osm/austria-internal.osh.pbf 2026-04-30T00:00:00Z \
   -o data/interim/austria_20260430.osm.pbf -f pbf,add_metadata=false
 ```
 
-The exact timestamp (start or end of 30 April) is still to be fixed. Everything
-below then runs on `austria_20260430.osm.pbf` instead of `austria-latest.osm.pbf`.
+Timestamp: **2026-04-30T23:59:59Z** (end of the GIP reference day; assumption,
+`OSM_SNAPSHOT_TIME` in `src/config.py`). Everything below then runs on
+`austria_20260430.osm.pbf` instead of `austria-latest.osm.pbf`.
 Reason and data protection handling: `docs/datenstand.md`.
+
+**Implemented in `src/wp1_osm.py`** (loops over all areas in `STUDY_AREAS`):
+time filter once for Austria with a check that no user/changeset fields remain;
+then per area `osmium extract -s smart` → `tags-filter wr/highway` → `ogr2ogr`
+layers `lines` and `multipolygons` in EPSG:3416 to
+`data/interim/osm/<gebiet>_osm.gpkg`. The `osmconf.ini` is **generated at
+runtime** from GDAL's default: every key used in `docs/klassifikation.csv`, plus
+`OSM_ATTRIBUTE_TAGS` and `OSM_CONTEXT_TAGS` from config, gets its own column, and
+`area` is removed from the multipolygons ignore list (GDAL's default drops it,
+which would lose `highway=pedestrian AND area=yes`). Adding a condition with a new
+key to the CSV is therefore enough to get that key as a column.
+
+**Result of the first run (2026-12-10):** snapshot 706 MB, built in 77 s, no
+user/changeset fields.
+
+| | Krems | Margareten |
+| --- | --- | --- |
+| `lines` | 8029, 830.5 km (759.3 km inside boundary) | 1760, 106.8 km (99.5 km inside) |
+| top `highway` | service 2259, footway 1938, track 1173, residential 794, path 663, steps 223 | footway 945, residential 232, service 166, tertiary 78, steps 76 |
+| `sidewalk` on carriageways | 249 ways: separate 132, no 97, both 9, left 6, right 5 | 302 ways: both 207, separate 51, no 30, left 7, right 7 |
+| `footway=` | sidewalk 413, crossing 355, link 81 | sidewalk 241, crossing 105, link 9 |
+| `multipolygons` with highway | pedestrian+area 2, platform 13 | pedestrian 13 (10 with area=yes, 3 multipolygon relations), footway+area 1 |
+
+Observations to carry forward:
+
+- **Clip both datasets to the exact boundary later.** `osmium extract` keeps
+  complete ways touching the polygon, and GIP read with `mask` keeps complete
+  edges. Lengths above include the overhang. Clipping happens once, identically
+  for both datasets, before any length is measured (WP3).
+- **Non-highway polygons in `multipolygons`** (Margareten: 29; buildings, a
+  fountain, a toilet) are closed member ways of highway multipolygon relations,
+  e.g. holes in a pedestrian square. Harmless; the classification only looks at
+  objects with `highway`.
+- **Krems tags sidewalks mostly as separate lines or not at all**: only 20
+  carriageways carry a positive `sidewalk=*`, but 413 ways are
+  `footway=sidewalk`. Margareten uses both forms. The axis-referenced OSM form is
+  therefore marginal in Krems.
+- About 1084 `highway=footway` ways in Krems have no `footway=*` subkey: the
+  open TBD rule in `klassifikation.csv` affects a large share of the data.
 
 Geofabrik publishes Austria as a single extract; there are no per-province files.
 
@@ -218,6 +260,14 @@ Read with `mask` from the GeoPackage, reprojected to EPSG:3416:
   `37` Fußgängerstreifen (0), plus in-building types 41, 44–46.
 - **Side question, GIP side, looks answerable:** of the Gehweg strips 41 % have
   negative, 43 % positive `offset_average` (median |offset| 3.25 m). Never null.
+- **Sign convention, verified geometrically (corrects the statement further
+  below):** the `LINEAR_USE` geometry is drawn offset from the edge by exactly
+  `offset_average` (correlation 1.0, median 3.25 m). For all 1190 offset Gehweg
+  strips, **positive = left, negative = right of the edge's digitising
+  direction**. The digitising direction says nothing about the direction of
+  travel (GIP 2.0 Datensatzbeschreibung, 2.2), which is why on one-way streets
+  the side looks swapped when judged by driving direction. In WP3 the side must
+  always be derived relative to the geometry, never relative to traffic.
 - **Open question 3, first evidence:** the 16 % of Gehweg strips with offset 0 are
   in 98.6 % of cases the only strip on their edge, i.e. the edge itself is a
   footpath. Same for 75 % of Geh- und Radweg and all Stiegen. So GIP has **both**
@@ -227,8 +277,28 @@ Read with `mask` from the GeoPackage, reprojected to EPSG:3416:
 - `width_average` of Gehweg: populated 100 %, median 1.5 m. Suspiciously round;
   check whether 1.5 is a default before treating it as measured.
 
-Exploration file for QGIS: `data/interim/explore/krems_gip_explore.gpkg`
+### Implemented in `src/wp1_gip.py` (2026-12-10)
+
+Pure extraction, loops over `STUDY_AREAS`: checks the `version` layer against
+`GIP_VERSION_EXPECTED` (stops on mismatch, so a newer download cannot silently
+break the alignment with OSM), reads `EDGE` and `LINEAR_USE` with a mask in the
+layer's own CRS, reprojects to EPSG:3416, writes
+`data/interim/gip/<gebiet>_gip.gpkg` with layers `edge`, `linear_use`, `meta`.
+
+| | Krems | Margareten |
+| --- | --- | --- |
+| `edge` | 3143, 562.8 km (518.0 inside boundary) | 915, 83.4 km (64.5 inside) |
+| `linear_use` | 4512, 659.9 km (609.2 inside) | 2851, 178.1 km (162.9 inside) |
+| top base_type | 1 Fahrbahn 2644, 7 Gehweg 1380, 4 Schiene 215, 36 Geh+Rad 143 | 7 Gehweg 1152, 8 Parkstreifen 771, 1 Fahrbahn 510, 35 Rad gegen Einbahn 135 |
+| strips whose edge is not in the cut | 5 (0.11 %) | 13 (0.46 %) |
+
+The orphan strips sit at the boundary; they fall away when both datasets are
+clipped exactly in WP3, otherwise their edges must be read in addition.
+
+Exploration file for QGIS: `data/interim/explore/krems_gip_explore_v2.gpkg`
 (layers `edge`, `linear_use_fuss` with columns `side`, `strips_on_edge`).
+`krems_gip_explore.gpkg` (v1) has `left`/`right` swapped; delete it once QGIS
+has released it.
 
 - [OGD documentation](https://gip.gv.at/assets/downloads/2506_dokumentation_gipat_ogd.pdf)
 - [GIP data standard 2.3.4](https://www.gip.gv.at/assets/downloads/GIP_Datenstandard_2.3.4.pdf)
@@ -274,7 +344,9 @@ Two consequences:
 
 - **Percent, not metres.** Positions are relative to the element's length, so the
   25 m segments in WP3 require percent times edge length.
-- **The side is in the sign.** A negative `OFFSETAVG` means left of the geometric
+- **The side is in the sign.** *(Corrected 2026-12-10: in the GIP 2.0 data a
+  positive offset is left, a negative one right of the digitising direction; see
+  "First look at Krems" above. The original sentence follows.)* A negative `OFFSETAVG` means left of the geometric
   direction. There is no dedicated left/right field; the `Count` field that was
   intended for it is documented as unused. So the side is derivable but indirect.
 
@@ -350,6 +422,13 @@ Download both extracts on the same day and record it in `docs/datenstand.md`. Th
 GIP GeoPackage has a `Version` layer carrying the export's own vintage; record
 that too, not only the download date.
 
+**Done 2026-12-10, `src/wp1_check.py`:** checks every WP1 output layer for every
+configured area (CRS EPSG:3416 read from the file, not empty, lies at its area,
+street density inside the boundary plausible, GIP version as configured). All
+passed: Krems OSM 759.3 km / GIP 518.0 km inside the boundary (14.7 / 10.0
+km/km²), Margareten 99.5 / 64.5 km (49.5 / 32.1 km/km²). Vintage aligned to
+2026-04-30 instead of same download day, see `docs/datenstand.md`.
+
 ---
 
 ## WP2.1 Attribute inventory
@@ -403,7 +482,7 @@ It lives in `docs/klassifikation.csv` and is read at runtime. Columns:
 | `datensatz` | `gip`, `osm` |
 | `bedingung` | tag combination or BASETYPE value |
 | `aussage` | `vorhanden`, `nicht_vorhanden`, `anderswo`, `nicht_zutreffend` |
-| `klasse` | `gehsteig`, `freistehender_fussweg`, `fussgaengerzone`, `gemischt_fuss_rad`, `nicht_zutreffend` |
+| `klasse` | `gehsteig`, `freistehender_fussweg`, `fussgaengerzone`, `gemischt_fuss_rad`, `querung`, `nicht_zutreffend` |
 | `erfassungsform` | `eigene_linie`, `achsbezogen`, `flaeche`, `keine` |
 | `entscheidung` | `verwenden`, `ignorieren` (`TBD` while open) |
 | `begruendung` | one sentence |
@@ -444,7 +523,68 @@ as `ignorieren` so the decision is visible.
 - `highway=steps` are stairs, they belong to the second category in WP3.
 - `highway=living_street` is not a sidewalk. Out, but with a reason.
 
-### GIP side
+### Rules added 2026-12-10 and checked against the data
+
+| Rule | Krems | Margareten | Assessment |
+| --- | --- | --- | --- |
+| `highway=pedestrian AND (area=yes OR type=multipolygon)` | 2 of 2 pedestrian polygons | 13 of 13 (was 10 with `area=yes` only) | multipolygon relations are areas without `area=yes` |
+| `highway=path AND foot=designated AND NOT bicycle=designated` | 70 (3.6 km) | 0 | narrowed so it does not overlap the next rule |
+| `highway=path AND foot=designated AND bicycle=designated` → `gemischt_fuss_rad` | 49 (3.9 km) | 8 (0.6 km) | counterpart of GIP base_type 36 |
+| `highway=cycleway AND foot=designated` → `gemischt_fuss_rad` | **170 (19.7 km)** | 8 (0.9 km) | dominant form in Krems; without it ~24 km would be missing |
+| `highway=footway AND footway=crossing` → `querung`, ignorieren | 355 (3.9 km) | 105 (1.9 km) | short pieces across the road, counted separately |
+
+Deliberately not covered: `cycleway` with `foot` missing or `foot=yes`
+(pedestrians at most permitted, no pedestrian facility); `footway` with
+`bicycle=yes|designated` (already covered by the footway rules).
+
+Still to decide in WP2:
+
+- `segregated=*` is set on 222 shared ways in Krems (separate vs. mixed foot and
+  cycle way). Both contain a pedestrian part and stay in; `segregated` is a
+  candidate for the attribute comparison.
+- 519 `highway=path` in Krems carry no `foot`/`bicycle` designation (mostly field
+  and vineyard paths). They match no rule and drop out silently; add an explicit
+  `ignorieren` row so the decision is visible.
+
+### GIP side: rules filled in 2026-12-10
+
+**Primary criterion is the edge's `form_of_way`**, not the strip's offset. The
+lookup table defines pedestrian edge forms directly: `14` Fußgängerzone, `15`
+Fußweg, `16` Fußweg (teilweise) im Objekt, `18`/`21` Stiege, `22`–`25` Rolltreppe /
+Aufzug, `26`/`701` Rampe NMIV, `504` Geh- und Radweg. **"Edge is road"** in the
+CSV means `form_of_way` not in this list.
+
+Why not the offset heuristic from the first look: in Margareten stairs sit as
+strips on footpath edges (only 5 % are the sole strip on their edge), so
+"offset 0 and sole strip" misses them, while `form_of_way` classifies them
+correctly. The edge criterion also covers pedestrian zones, which have no strip
+type of their own.
+
+Precedence: edge rules first; strip rules only on road edges. Strips on
+pedestrian edges (Krems 199 Gehweg strips, Margareten 306) describe the footpath
+itself and would otherwise be counted twice.
+
+| | Krems | Margareten |
+| --- | --- | --- |
+| pedestrian edges | 375 edges, 62.4 km: Fußweg 179, Geh+Rad 133, Fußgängerzone 27, Stiege 22, im Objekt 14 | 398 edges, 13.9 km: Fußweg 281, im Objekt 92, Stiege im Objekt 11, Fußgängerzone 7, Aufzug 4 |
+| Gehweg strips on road edges | 1176, of which offset 0: 27 | 839, of which offset 0: 2 |
+| Geh+Rad strips on road edges | 37 | 6 |
+
+**Open question 3 answered by the data:** GIP has both forms. Roadside sidewalks
+are axis-referenced strips on road edges; free-standing paths, stairs, passages
+and pedestrian zones are edges of their own. The exposé sentence that both forms
+occur in both datasets is therefore correct for GIP too.
+
+Still open on the GIP side:
+
+- 27 Gehweg strips on road edges in Krems have offset 0, so no side. Treated as
+  "at least one side"; worth a look in QGIS.
+- Cross-check against `BIKE_HIKE` walk permission is not possible with the
+  GeoPackage alone (`BIKE_HIKE` is in the routing export, and
+  `LUT_WALK_FEATURE` is missing from the lookup zip). Dropped unless the
+  supervisor considers it necessary.
+
+Original text of this subsection:
 
 Which `BASETYPE` values denote pedestrian infrastructure, resolved via
 `LUT_BASETYPE`. Cross-check against `BIKEHIKE`, which holds only strips with
@@ -471,6 +611,27 @@ exposé needs refining.
 
 Send these before Christmas, together with the attribute inventory and the
 classification table. Three files, no code.
+
+**Status 2026-12-10.** Answered from the data, to be reported rather than asked:
+
+- Q1 (export): GeoPackage is public; GIP 2.0 format since 2604.
+- Q3 (own edges for footpaths): yes, via `form_of_way` (see WP2.2).
+- Q4 (side): `offset_average` is always populated for Gehweg strips and the
+  geometry is drawn offset by exactly that value; positive = left of the
+  digitising direction (opposite to what we had assumed).
+
+Still to ask, in this order:
+
+1. **Classification of GIP pedestrian infrastructure** (replaces Q2): is the
+   approach "edge `form_of_way` for free-standing paths, strip `base_type` 7 / 36
+   on road edges for sidewalks" what he would do? Are there `form_of_way` or
+   `base_type` values typically excluded?
+2. **Vintage:** the newest OGD export is GIP 2604 (30.04.2026); OSM is cut to the
+   same date from the history file. Acceptable, or should a newer GIP export be
+   requested?
+3. Q5 below (completeness of strips in Krems) stays as it is.
+
+Original question list:
 
 1. **Which export?** Is the GIP network export available publicly as a GeoPackage
    on data.gv.at, or is only the Routingexport (IDF) public? If only IDF: is there
