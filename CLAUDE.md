@@ -20,8 +20,12 @@ the design decisions. The work packages each have their own file:
 
 ## Current status
 
-WP1 in progress. Nothing downloaded yet. See the status table in
-`docs/00-overview.md` and keep it current.
+WP1 in progress. Boundaries done, GIP 2604 and OSM history file downloaded
+and verified. See the status table in `docs/00-overview.md` and keep it current.
+GIP uses the GIP 2.0 format: field names in the older parts of docs/01 are
+outdated, see "Findings 2026-12-07" in WP1.4. Both datasets are aligned to the
+vintage 2026-04-30 (`docs/datenstand.md`). `data/` is a junction to
+`C:\data\ip-roadnetworks` (outside OneDrive).
 
 ## Hard rules
 

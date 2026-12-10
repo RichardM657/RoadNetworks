@@ -1,0 +1,14 @@
+name: ip
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - geopandas
+  - shapely
+  - pyogrio
+  - gdal          # ogr2ogr on the command line, needed in WP1.3
+  - osmium-tool   # command-line tool, not a Python package
+  - jupyterlab
+  - matplotlib
+  - contextily

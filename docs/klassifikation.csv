@@ -1,14 +1,25 @@
-datensatz,bedingung,klasse,erfassungsform,entscheidung,begruendung
-osm,highway=footway AND footway=sidewalk,gehsteig,eigene_linie,drin,Explicitly tagged roadside sidewalk with its own geometry.
-osm,highway=footway AND footway IS NULL,TBD,eigene_linie,TBD,Could be a sidewalk or a free-standing path. Rule still to be defined, probably proximity to a carriageway.
-osm,sidewalk=both,gehsteig,achsbezogen,drin,Sidewalk recorded as an attribute on the carriageway. Counts for both sides.
-osm,sidewalk=left,gehsteig,achsbezogen,drin,As above one side only.
-osm,sidewalk=right,gehsteig,achsbezogen,drin,As above one side only.
-osm,sidewalk=no,kein_gehsteig,achsbezogen,drin,Explicit negative statement. More informative than a missing tag so tracked separately.
-osm,highway=pedestrian,fussgaengerzone,eigene_linie,drin,Pedestrian zone. Own class.
-osm,highway=path AND foot=designated,freistehender_fussweg,eigene_linie,drin,Usually a free-standing path. Belongs to the non-axis category in WP3.
-osm,highway=steps,freistehender_fussweg,eigene_linie,drin,Stairs. Non-axis category in WP3.
-osm,highway=living_street,,achsbezogen,raus,Shared-surface residential street is not a sidewalk.
-gip,BASETYPE=TBD,gehsteig,achsbezogen,TBD,Resolve the BASETYPE values via LUT_BASETYPE. Cross-check against BIKEHIKE pedestrian permission.
-gip,BASETYPE=TBD,gemischt_fuss_rad,achsbezogen,TBD,Shared foot and cycle strip if such a BASETYPE exists.
-gip,edge classified as footpath,freistehender_fussweg,eigene_linie,TBD,Verify whether GIP has own edges for free-standing paths and stairs. See open question 3 in WP1/WP2.
+datensatz,bedingung,aussage,klasse,erfassungsform,entscheidung,begruendung
+osm,highway=footway AND footway=sidewalk,vorhanden,gehsteig,eigene_linie,verwenden,Explicitly tagged roadside sidewalk with its own geometry.
+osm,highway=footway AND footway IS NULL,vorhanden,TBD,eigene_linie,TBD,Could be a sidewalk or a free-standing path. Rule still to be defined; likely proximity and parallelism to a carriageway.
+osm,sidewalk=both,vorhanden,gehsteig,achsbezogen,verwenden,Sidewalk as an attribute on the carriageway. Counts for both sides.
+osm,sidewalk=left,vorhanden,gehsteig,achsbezogen,verwenden,As above one side only.
+osm,sidewalk=right,vorhanden,gehsteig,achsbezogen,verwenden,As above one side only.
+osm,sidewalk=no,nicht_vorhanden,gehsteig,achsbezogen,verwenden,Explicit statement that no sidewalk exists. More informative than a missing tag so recorded as a negative.
+osm,sidewalk=separate,anderswo,gehsteig,eigene_linie,verwenden,OSM states the sidewalk is mapped as its own way. Do NOT count as axis-referenced; find the separate line geometrically instead.
+osm,sidewalk:both=yes,vorhanden,gehsteig,achsbezogen,verwenden,Namespaced variant of sidewalk=both. Both schemas are in active use.
+osm,sidewalk:left=yes,vorhanden,gehsteig,achsbezogen,verwenden,Namespaced variant one side.
+osm,sidewalk:right=yes,vorhanden,gehsteig,achsbezogen,verwenden,Namespaced variant one side.
+osm,sidewalk:left=no,nicht_vorhanden,gehsteig,achsbezogen,verwenden,Namespaced explicit negative one side.
+osm,sidewalk:right=no,nicht_vorhanden,gehsteig,achsbezogen,verwenden,Namespaced explicit negative one side.
+osm,sidewalk:both=separate,anderswo,gehsteig,eigene_linie,verwenden,Namespaced separate. Same handling as sidewalk=separate.
+osm,sidewalk:left=separate,anderswo,gehsteig,eigene_linie,verwenden,Namespaced separate one side.
+osm,sidewalk:right=separate,anderswo,gehsteig,eigene_linie,verwenden,Namespaced separate one side.
+osm,highway=pedestrian AND NOT area,vorhanden,fussgaengerzone,eigene_linie,verwenden,Pedestrian zone drawn as a line.
+osm,highway=pedestrian AND area=yes,vorhanden,fussgaengerzone,flaeche,verwenden,Pedestrian zone drawn as an area. Lives in the multipolygons layer and goes into the non-axis category in WP3.
+osm,highway=footway AND area=yes,vorhanden,freistehender_fussweg,flaeche,verwenden,Footway drawn as an area. Rare but exists. Non-axis category.
+osm,highway=path AND foot=designated,vorhanden,freistehender_fussweg,eigene_linie,verwenden,Usually a free-standing path. Non-axis category in WP3.
+osm,highway=steps,vorhanden,freistehender_fussweg,eigene_linie,verwenden,Stairs. Non-axis category in WP3.
+osm,highway=living_street,nicht_zutreffend,nicht_zutreffend,keine,ignorieren,Ordinary carriageway with a shared surface. Whether it has a sidewalk is decided by its own sidewalk tags like any other street so it needs no rule of its own.
+gip,BASETYPE=TBD,vorhanden,gehsteig,achsbezogen,TBD,Resolve the BASETYPE values via LUT_BASETYPE. Cross-check against pedestrian permission in BIKEHIKE.
+gip,BASETYPE=TBD,vorhanden,gemischt_fuss_rad,achsbezogen,TBD,Shared foot and cycle strip if such a BASETYPE exists.
+gip,edge classified as footpath,vorhanden,freistehender_fussweg,eigene_linie,TBD,Verify whether GIP has own edges for free-standing paths and stairs. See open question 3 in docs/01.

@@ -9,8 +9,8 @@ actually stored. Getting this wrong is expensive to correct later.
 
 ## Definition of done
 
-- [ ] environment set up, `osmium-tool` and QGIS working
-- [ ] boundaries for Krems and Vienna 5th district as one file, plus Krems Zählsprengel
+- [x] environment set up, `osmium-tool` and QGIS working
+- [x] boundaries for Krems and Vienna 5th district as one file, plus Krems Zählsprengel
 - [ ] OSM extract of both areas as GeoPackage, download date recorded
 - [ ] GIP extract of both areas as GeoPackage, same download date
 - [ ] everything in EPSG:3416, verified rather than assumed
@@ -25,15 +25,20 @@ actually stored. Getting this wrong is expensive to correct later.
 ## WP1.1 Environment
 
 ```bash
-conda create -n ip python=3.12
+conda env create -f environment.yml
 conda activate ip
-conda install -c conda-forge geopandas shapely pyogrio osmium-tool \
-    jupyterlab matplotlib contextily
 ```
 
-`osmium-tool` is a command-line tool, not a Python package. Conda is recommended
+`osmium-tool` is a command-line tool, not a Python package. `gdal` is listed
+explicitly so `ogr2ogr` is available on the command line. Conda is recommended
 over pip because GDAL dependencies frequently fail under pip, especially on
-Windows.
+Windows. All packages come from conda-forge only (`nodefaults`).
+
+QGIS 3.44 LTR installed separately (standalone installer). Verified 2026-12-07 on Windows 11: Python 3.12.16, GeoPandas 1.2.1, Shapely
+2.2.0, pyogrio 0.13.0, GDAL 3.13.3 (OSM and GPKG drivers present), osmium-tool
+1.19.0. A test point in Krems (15.60 E, 48.41 N) reprojects to EPSG:3416 as
+x=567746, y=503599, which matches a hand estimate from the projection
+parameters. QGIS: not yet installed.
 
 Folder layout (already created in this repository):
 
@@ -79,7 +84,39 @@ in WGS84, so export those too.
 **Check:** open both polygons in QGIS. Do they sit where they should, and is
 Krems one connected area without holes?
 
+### What the WFS actually offers (checked 2026-12-07)
+
+- Layer names follow `GEODATA:STATISTIK_AUSTRIA_<TYPE>_<YYYYMMDD>`. Used: `GEM`
+  (municipalities) and `ZSP` (Zählsprengel), both vintage `20260101`.
+- **`GBEZ` is Gerichtsbezirke (court districts), not Gemeindebezirke.** Not used.
+- **Vienna's 23 districts are their own units in the `GEM` layer** (codes
+  `90101` to `92301`). Margareten is `90501 Wien-Margareten`, so no dissolving
+  from Zählsprengel is needed and both areas come from the same layer.
+- All layers have only `g_id`, `g_name`, `geom`. Native CRS is **EPSG:31287**
+  (MGI / Austria Lambert), not WGS84. The GeoJSON carries it and pyogrio reads it.
+- Zählsprengel carry no names: `g_name` equals the code.
+
+Implemented in `src/wp1_gebiete.py`, study areas defined in `src/config.py`.
+Result: Krems 51.70 km², Margareten 2.01 km², each one polygon without holes;
+33 Zählsprengel in Krems (0.04 to 7.84 km²), whose union equals the municipality
+exactly. Visual check in QGIS 3.44 LTR done 2026-12-07 against a web basemap:
+Krems sits on the north bank of the Danube, Margareten borders Mariahilf across
+the Wien river. Both as expected.
+
 ## WP1.3 OSM data
+
+**Changed 2026-12-07:** OSM is not taken from `austria-latest` but from the full
+history file `austria-internal.osh.pbf` (Geofabrik internal server, OSM login),
+cut to the GIP vintage 2026-04-30 and stripped of contributor metadata in one step:
+
+```bash
+osmium time-filter data/raw/osm/austria-internal.osh.pbf 2026-04-30T00:00:00Z \
+  -o data/interim/austria_20260430.osm.pbf -f pbf,add_metadata=false
+```
+
+The exact timestamp (start or end of 30 April) is still to be fixed. Everything
+below then runs on `austria_20260430.osm.pbf` instead of `austria-latest.osm.pbf`.
+Reason and data protection handling: `docs/datenstand.md`.
 
 Geofabrik publishes Austria as a single extract; there are no per-province files.
 
@@ -94,11 +131,21 @@ once per area:
 ```bash
 osmium extract -p data/interim/krems.geojson \
   data/raw/austria-latest.osm.pbf -o data/interim/krems.osm.pbf
-osmium tags-filter data/interim/krems.osm.pbf w/highway \
+osmium tags-filter data/interim/krems.osm.pbf wr/highway \
   -o data/interim/krems_hw.osm.pbf
 ogr2ogr -f GPKG data/interim/krems_osm.gpkg \
   data/interim/krems_hw.osm.pbf lines
+ogr2ogr -f GPKG -update data/interim/krems_osm.gpkg \
+  data/interim/krems_hw.osm.pbf multipolygons
 ```
+
+**Areas need their own layer.** Pedestrian zones and footways drawn as areas
+(`highway=pedestrian` or `highway=footway` with `area=yes`) do not land in
+`lines` but in `multipolygons`. Krems has a historic old town, so this matters.
+That is why the filter is `wr/highway` and not `w/highway`: larger areas are
+mapped as multipolygon relations, and a way-only filter would drop them. These
+objects carry `erfassungsform=flaeche` in `docs/klassifikation.csv` and go into
+the non-axis category in WP3.
 
 **The trap that bites later:** the GDAL OSM driver writes only a fixed selection
 of tags into their own columns and dumps the rest as text into `other_tags`.
@@ -110,7 +157,10 @@ land in `other_tags`. Two ways out:
 2. Parse `other_tags` in Python; the field holds `"key"=>"value"` pairs as text.
 
 Prefer option 1. The tag list has to be documented explicitly in WP2 anyway, so
-this keeps it in one place.
+this keeps it in one place. The list must cover every key used in
+`docs/klassifikation.csv`, including the namespaced `sidewalk:left`,
+`sidewalk:right`, `sidewalk:both`, plus `footway`, `foot` and `area`, and it
+must be set for both the `lines` and the `multipolygons` layer.
 
 Overpass is useful for checking individual cases, for instance how one particular
 street in Krems is tagged. Not as the primary source; the area is too large for
@@ -120,6 +170,65 @@ reliable Overpass queries.
 
 Read the documentation first, then download, then explore. Not the other way
 round.
+
+### Findings 2026-12-07: GIP 2.0 format (read this before the rest of WP1.4)
+
+The rest of this section was written against the old export format. Since GIP
+2604 the OGD export uses the **GIP 2.0 format**; the current documentation is
+`GIP_2.0_OGD_Datensatzbeschreibung.pdf` (copy in `data/raw/gip/`). What changes:
+
+- **Open question 1 is answered:** variant B (GeoPackage) is public.
+  `gip_network_ogd.gpkg` has layers `EDGE`, `NODE`, `LINK`, `LINEAR_USE`,
+  `TURN_USE`, `version`. CRS EPSG:4326, read from the file.
+- **Vintage:** `version` layer says `GIPOGD2604`, timestamp 30.04.2026. Newer
+  exports were not published (see `docs/datenstand.md`).
+- **Field names are new** (snake_case). For `LINEAR_USE`:
+
+  | old (this doc below) | GIP 2.0 |
+  | --- | --- |
+  | `EDGE_ID` | `edge_id` (UUID), `edge_short_id` |
+  | `EDGEPERCFROM`, `EDGEPERCTO` | `edge_percentage_from`, `edge_percentage_to` |
+  | `BASETYPE` | `base_type` (resolve via `lut_base_type_*.csv`) |
+  | `OFFSETAVG` | `offset_average` |
+  | `WIDTHAVERAGE`, `WIDTHMIN` | `width_average`, `width_minimal` |
+  | – | `length_m`, `geometry_state`, `valid_from`/`valid_to` |
+
+  Routing export: `LinkUse` → `LINEAR_USE_PART`, `BIKEHIKE` → `BIKE_HIKE`
+  (`walk_feature_tow`/`_bkw`). Joins should use the UUID `object_id`, not
+  `short_id` (only unique within one object class).
+- **`LINEAR_USE` has its own geometry.** The statement below that it cannot be
+  filtered spatially is wrong for GIP 2.0. It can be read with a `mask` directly.
+  Whether percent positions are 0–100 or 0–1 is still to be checked in the data.
+- **Lookup tables** come as CSV only (20 files). **`LUT_WALK_FEATURE` is missing**
+  from the zip although the documentation lists it; only needed if `BIKE_HIKE`
+  from the routing export is used for the cross-check.
+- `construction_state` matters: only `5` (aktiv) is a built, usable element.
+  Filtering on it is an assumption to confirm.
+
+### First look at Krems (2026-12-10, exploration only, not yet a `src/` script)
+
+Read with `mask` from the GeoPackage, reprojected to EPSG:3416:
+
+- `EDGE`: 3143 edges, 562.8 km (plausible "few hundred km"); construction_state
+  5 = 3125, 3 (Planung) = 17, 2 (Bau) = 1.
+- `LINEAR_USE`: 4512 strips, all LineString, none empty. Percent positions are
+  **0–100**, not 0–1.
+- `LUT_BASE_TYPE` candidates for pedestrian infrastructure: `7` Gehweg (1380 in
+  Krems), `36` Geh- und Radweg (143), `6` Stiege (22), `21` Schutzweg (1),
+  `37` Fußgängerstreifen (0), plus in-building types 41, 44–46.
+- **Side question, GIP side, looks answerable:** of the Gehweg strips 41 % have
+  negative, 43 % positive `offset_average` (median |offset| 3.25 m). Never null.
+- **Open question 3, first evidence:** the 16 % of Gehweg strips with offset 0 are
+  in 98.6 % of cases the only strip on their edge, i.e. the edge itself is a
+  footpath. Same for 75 % of Geh- und Radweg and all Stiegen. So GIP has **both**
+  forms: roadside sidewalks as axis-referenced strips (offset ≠ 0) and
+  free-standing paths as their own edges (offset 0, sole strip). Candidate rule
+  for `klassifikation.csv`; to be confirmed visually and with the supervisor.
+- `width_average` of Gehweg: populated 100 %, median 1.5 m. Suspiciously round;
+  check whether 1.5 is a default before treating it as measured.
+
+Exploration file for QGIS: `data/interim/explore/krems_gip_explore.gpkg`
+(layers `edge`, `linear_use_fuss` with columns `side`, `strips_on_edge`).
 
 - [OGD documentation](https://gip.gv.at/assets/downloads/2506_dokumentation_gipat_ogd.pdf)
 - [GIP data standard 2.3.4](https://www.gip.gv.at/assets/downloads/GIP_Datenstandard_2.3.4.pdf)
@@ -192,13 +301,18 @@ after clipping.
 Clip spatially while reading, not after loading:
 
 ```python
+import pyogrio
+
 gebiete = gpd.read_file("data/interim/gebiete.gpkg", layer="gebiete")
-krems = gebiete.loc[gebiete.gebiet == "krems"].to_crs(4326)
-edges = gpd.read_file("data/raw/gip_network.gpkg", layer="Edge", mask=krems)
+krems = gebiete.loc[gebiete.gebiet == "krems"]
+crs = pyogrio.read_info("data/raw/gip_network.gpkg", layer="Edge")["crs"]
+maske = krems.to_crs(crs)
+edges = gpd.read_file("data/raw/gip_network.gpkg", layer="Edge", mask=maske)
 ```
 
 `mask` is passed through pyogrio to the file and reads only what falls inside the
-polygon. The mask must be in the file's CRS.
+polygon. The mask must be in the file's CRS, so that CRS is read from the layer,
+never assumed (hard rule 4).
 
 `LinearUse` has no geometry of its own, so it cannot be filtered spatially. Clip
 `Edge` first, then join the strips via `EDGE_ID`.
@@ -284,17 +398,37 @@ in it moves the numbers.
 
 It lives in `docs/klassifikation.csv` and is read at runtime. Columns:
 
-| Column | Contents |
+| Column | Allowed values |
 | --- | --- |
-| `datensatz` | `gip` or `osm` |
+| `datensatz` | `gip`, `osm` |
 | `bedingung` | tag combination or BASETYPE value |
-| `klasse` | `gehsteig`, `freistehender_fussweg`, `fussgaengerzone`, `gemischt_fuss_rad` |
-| `erfassungsform` | `eigene_linie` or `achsbezogen` |
-| `entscheidung` | `drin` or `raus` |
+| `aussage` | `vorhanden`, `nicht_vorhanden`, `anderswo`, `nicht_zutreffend` |
+| `klasse` | `gehsteig`, `freistehender_fussweg`, `fussgaengerzone`, `gemischt_fuss_rad`, `nicht_zutreffend` |
+| `erfassungsform` | `eigene_linie`, `achsbezogen`, `flaeche`, `keine` |
+| `entscheidung` | `verwenden`, `ignorieren` (`TBD` while open) |
 | `begruendung` | one sentence |
 
-`erfassungsform` is what WP3 needs: it decides which of the two projection
-procedures applies.
+The three middle columns each answer one question and must not be mixed:
+
+- `klasse`: what kind of infrastructure the rule is about.
+- `aussage`: what the rule claims about it.
+
+  | Value | Meaning | Consequence in WP3 |
+  | --- | --- | --- |
+  | `vorhanden` | infrastructure exists here | counts as yes |
+  | `nicht_vorhanden` | explicitly does not exist | recorded as an explicit no, distinct from a missing tag |
+  | `anderswo` | exists, but is mapped as its own line | not counted axis-referenced; triggers the geometric search for that line |
+  | `nicht_zutreffend` | rule makes no claim | only with `entscheidung=ignorieren` |
+
+- `entscheidung`: only whether the rule is used at all.
+
+`erfassungsform` is what WP3 needs: it decides which projection procedure
+applies (`eigene_linie` geometric, `achsbezogen` arithmetic, `flaeche` into the
+non-axis category).
+
+`highway=living_street` needs no rule of its own: it is an ordinary carriageway,
+and whether it has a sidewalk is decided by its own `sidewalk` tags. It is listed
+as `ignorieren` so the decision is visible.
 
 ### OSM cases that need a decision
 

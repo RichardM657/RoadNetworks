@@ -60,6 +60,24 @@ positions with the segment boundaries arithmetically. Remember the positions are
 **in percent of the element length**, so multiply by edge length first. This is
 both simpler and more exact than the geometric case.
 
+**`aussage=anderswo`** (`sidewalk=separate` and its namespaced variants): the tag
+says the sidewalk exists but is mapped as its own line. It is **not** counted
+axis-referenced. It only says that a separate line should be found nearby; the
+coverage comes from that line via the geometric procedure, never from the tag.
+Where the tag is set but no separate line is found within the buffer, OSM
+contradicts itself. **Count these cases** as a free data-quality observation.
+Count only, do not build anything further on it.
+
+**`aussage=nicht_vorhanden`** (`sidewalk=no` and namespaced): record it as an
+explicit no per segment, kept apart from "no information". It does not change
+the four-class table, but it allows reporting how much of `neither` is an
+explicit statement in OSM.
+
+**`erfassungsform=flaeche`** (pedestrian zones and footways drawn as areas) does
+not enter this step at all. It goes into the second category below. Pedestrian
+zones belong there regardless of whether they are drawn as area or line: the
+whole surface is walkable, so they are not a sidewalk along a carriageway.
+
 If the export turns out to carry only a flag for the whole axis instead of
 from/to positions, an entry has to be taken to cover its entire axis. That costs
 resolution on long axes and must be reported as a known limitation, not hidden.

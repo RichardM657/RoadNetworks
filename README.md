@@ -12,11 +12,13 @@ their own files in `docs/`. `CLAUDE.md` holds the project conventions.
 ## Setup
 
 ```bash
-conda create -n ip python=3.12
+conda env create -f environment.yml
 conda activate ip
-conda install -c conda-forge geopandas shapely pyogrio osmium-tool \
-    jupyterlab matplotlib contextily
 ```
+
+All packages come from conda-forge only; mixing with Anaconda's `defaults`
+channel is the usual cause of broken GDAL installs. QGIS is installed separately
+(standalone installer from qgis.org).
 
 ## Layout
 

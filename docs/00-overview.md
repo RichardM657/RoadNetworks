@@ -108,7 +108,7 @@ the project back up.
 
 | WP | Status | Note |
 | --- | --- | --- |
-| WP1 | not started | nothing downloaded yet |
+| WP1 | in progress | 1.1 env done; 1.2 boundaries done + QGIS-checked; GIP 2604 (30.04.2026) and OSM history (to 2026-11-23) downloaded and verified; `data/` junction to `C:\data\ip-roadnetworks` done. First GIP look at Krems in docs/01 WP1.4. Next: `osmium time-filter` to 2026-04-30, then 1.3 OSM and 1.4 GIP extracts as `src/` scripts |
 | WP2 | not started | |
 | WP3 | not started | |
 | WP4 | not started | |
@@ -122,6 +122,8 @@ written.
 - The exposé states that GIP arrives in an Austrian projected coordinate system.
   It does not: the OGD documentation says geographic WGS84 with seven decimal
   places. Both datasets arrive in degrees. The method is unaffected.
+- GIP vintage: the analysis uses GIP 2604 (data as of 2026-04-30) and OSM
+  filtered to the same date. If the exposé implies a current extract, adjust.
 - The exposé states that both recording forms occur in both datasets. The GIP
   documentation says cross-section elements are not digitised as their own
   segments, which suggests GIP uses only the axis-referenced form for roadside
