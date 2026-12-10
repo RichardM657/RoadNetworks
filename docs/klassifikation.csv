@@ -1,6 +1,7 @@
 datensatz,bedingung,aussage,klasse,erfassungsform,entscheidung,begruendung
 osm,highway=footway AND footway=sidewalk,vorhanden,gehsteig,eigene_linie,verwenden,Explicitly tagged roadside sidewalk with its own geometry.
-osm,highway=footway AND footway IS NULL,vorhanden,TBD,eigene_linie,TBD,Could be a sidewalk or a free-standing path. Rule still to be defined; likely proximity and parallelism to a carriageway.
+osm,highway=footway AND footway IS NULL AND near_parallel_carriageway,vorhanden,gehsteig,eigene_linie,verwenden,Untagged footway that runs along a carriageway: at least SIDEWALK_MIN_SHARE of its length within SIDEWALK_MAX_DIST_M of a carriageway at most SIDEWALK_MAX_ANGLE_DEG off parallel (src/config.py). Thresholds calibrated on footway=sidewalk and spot-checked in QGIS.
+osm,highway=footway AND footway IS NULL AND NOT near_parallel_carriageway,vorhanden,freistehender_fussweg,eigene_linie,verwenden,Untagged footway that does not run along a carriageway: free-standing path. Non-axis category in WP3. Same thresholds as the row above.
 osm,sidewalk=both,vorhanden,gehsteig,achsbezogen,verwenden,Sidewalk as an attribute on the carriageway. Counts for both sides.
 osm,sidewalk=left,vorhanden,gehsteig,achsbezogen,verwenden,As above one side only.
 osm,sidewalk=right,vorhanden,gehsteig,achsbezogen,verwenden,As above one side only.
@@ -22,6 +23,7 @@ osm,highway=path AND foot=designated AND bicycle=designated,vorhanden,gemischt_f
 osm,highway=cycleway AND foot=designated,vorhanden,gemischt_fuss_rad,eigene_linie,verwenden,Shared foot and cycle way tagged from the cycle side. Same meaning as the path variant; counterpart of GIP base_type 36.
 osm,highway=footway AND footway=crossing,vorhanden,querung,eigene_linie,ignorieren,Crossing over the carriageway. Runs across and not along the street so it does not fit the reference segments; counted separately. Counterpart of GIP base_type 21 and 37.
 osm,highway=steps,vorhanden,freistehender_fussweg,eigene_linie,verwenden,Stairs. Non-axis category in WP3.
+osm,highway=path AND foot IS NULL AND bicycle IS NULL,nicht_zutreffend,nicht_zutreffend,keine,ignorieren,Path without any designation: mostly field vineyard and hiking paths (Krems 519). Not pedestrian infrastructure in the sense of the project; listed so the exclusion is visible.
 osm,highway=living_street,nicht_zutreffend,nicht_zutreffend,keine,ignorieren,Ordinary carriageway with a shared surface. Whether it has a sidewalk is decided by its own sidewalk tags like any other street so it needs no rule of its own.
 gip,edge.form_of_way=15,vorhanden,freistehender_fussweg,eigene_linie,verwenden,Edge is itself a footpath (LUT_FORM_OF_WAY 015 Fussweg). Edge rules take precedence over strip rules so strips on such edges are not counted twice.
 gip,edge.form_of_way IN (16),vorhanden,freistehender_fussweg,eigene_linie,verwenden,Footpath partly inside a building: passage. WP3 names passages explicitly as non-axis infrastructure.

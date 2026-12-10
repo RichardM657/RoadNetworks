@@ -55,6 +55,25 @@ OSM_ATTRIBUTE_TAGS = ["width", "surface", "smoothness", "incline", "lit",
 OSM_CONTEXT_TAGS = ["name", "ref", "oneway", "service", "access", "layer",
                     "bridge", "tunnel", "junction", "crossing"]
 
+# --- WP2: rule for highway=footway without footway=* (klassifikation.csv TBD) ---
+# OSM carriageways a sidewalk can belong to. ASSUMPTION, to be confirmed:
+# parking aisles and driveways are excluded because sidewalks do not run along them.
+OSM_CARRIAGEWAY_HIGHWAY = ["motorway", "motorway_link", "trunk", "trunk_link",
+                           "primary", "primary_link", "secondary", "secondary_link",
+                           "tertiary", "tertiary_link", "unclassified", "residential",
+                           "living_street", "service"]
+OSM_CARRIAGEWAY_EXCLUDE_SERVICE = ["parking_aisle", "driveway"]
+FOOTWAY_SAMPLE_STEP_M = 5.0       # sample spacing along each footway
+CALIBRATION_SEARCH_M = 40.0       # search radius used only for calibration
+# From src/wp2_footway_calibration.py (2026-12-10), visually spot-checked in QGIS
+# the same day (Margareten consistent, Krems plausible). At 12 m / 20 deg / 0.5: footway=sidewalk recognised Krems 97.5 %,
+# Margareten 85.4 %; free-standing paths wrongly taken as sidewalk 8.6 % (n=70,
+# Krems only). One value for all areas so new areas need no recalibration;
+# SIDEWALK_MAX_DIST_M is varied in the WP3 sensitivity analysis.
+SIDEWALK_MAX_DIST_M = 12.0        # max distance footway -> carriageway axis
+SIDEWALK_MAX_ANGLE_DEG = 20.0     # max bearing difference, direction-free (0-90)
+SIDEWALK_MIN_SHARE = 0.5          # share of samples that must be close and parallel
+
 # --- GIP -----------------------------------------------------------------------
 GIP_GPKG = RAW / "gip" / "gip_network_ogd.gpkg"
 GIP_LUT_DIR = RAW / "gip" / "lut"

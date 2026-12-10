@@ -32,6 +32,8 @@ completely.
 | WP1.3 OSM | `python src/wp1_osm.py` | `data/interim/osm/austria_20260430.osm.pbf` (once), `data/interim/osm/<gebiet>_osm.gpkg` |
 | WP1.4 GIP | `python src/wp1_gip.py` | `data/interim/gip/<gebiet>_gip.gpkg` |
 | WP1.5 check | `python src/wp1_check.py` | none; fails if any WP1 output has the wrong CRS, is empty, lies elsewhere or has the wrong GIP version |
+| WP2.2 footway rule | `python src/wp2_footway_calibration.py` | `data/processed/footway_calibration.csv`, `data/interim/osm/<gebiet>_footway_samples.gpkg` |
+| WP2.1 attribute inventory | `python src/wp2_attributes.py` | `data/processed/attribute_inventory.csv` (classification via `src/classify.py`) |
 
 The table grows as scripts are added. Raw data must be fetched first, see
 [`docs/datenstand.md`](docs/datenstand.md).

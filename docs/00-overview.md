@@ -109,7 +109,7 @@ the project back up.
 | WP | Status | Note |
 | --- | --- | --- |
 | WP1 | in progress | 1.1 env done; 1.2 boundaries done + QGIS-checked; GIP 2604 (30.04.2026) and OSM history (to 2026-11-23) downloaded and verified; `data/` junction to `C:\data\ip-roadnetworks` done. First GIP look at Krems in docs/01 WP1.4. WP1 data part done: OSM (`src/wp1_osm.py`) and GIP (`src/wp1_gip.py`) for both areas, reference date 2026-04-30, EPSG:3416. CSV extended (pedestrian multipolygons, shared foot/cycle, crossings). Orthophoto source still open (WP4). Next: WP2 |
-| WP2 | in progress | GIP rows in klassifikation.csv done (edge form_of_way + strip base_type). Open: OSM footway-without-subkey rule (last TBD), explicit row for undesignated paths, attribute inventory, questions to supervisor |
+| WP2 | in progress | klassifikation.csv has no TBD left (GIP via form_of_way + base_type; untagged OSM footways via calibrated distance rule, 12 m / 20°, QGIS-checked). Classifier `src/classify.py` reads the CSV; no object matches two pedestrian rules. Attribute inventory done (`src/wp2_attributes.py`, docs/attributinventar.md): no attribute is well populated in both datasets, so none enters the WP4 comparison. Open: questions to supervisor (incl. GIP surface from the routing export) |
 | WP3 | not started | |
 | WP4 | not started | |
 | WP5 | not started | |

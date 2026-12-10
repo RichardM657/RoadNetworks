@@ -546,6 +546,43 @@ Still to decide in WP2:
   and vineyard paths). They match no rule and drop out silently; add an explicit
   `ignorieren` row so the decision is visible.
 
+### OSM: rule for `highway=footway` without `footway=*` (2026-12-10)
+
+Calibrated in `src/wp2_footway_calibration.py` on explicitly tagged ways (all
+areas pooled): positives `footway=sidewalk` (647 ways), negatives
+`path + foot=designated` without bicycle designation (70, Krems only). Sample
+every 5 m; a sample is "roadside" if a carriageway (`OSM_CARRIAGEWAY_HIGHWAY`,
+without parking aisles and driveways) within D m runs within A° of parallel.
+Grid in `data/processed/footway_calibration.csv`.
+
+- Real sidewalks run almost exactly parallel (angle median 0.8°, 90 % < 13°);
+  the angle threshold barely matters (15/20/30° differ by 1–2 points).
+- Distance to the carriageway axis differs by area: Krems median 4.1 m, 95 %
+  8.1 m; Margareten median 6.2 m, 95 % 13.4 m (wider streets).
+
+| D | recognised Krems | recognised Margareten | negatives as sidewalk | candidates → sidewalk K / M |
+| --- | --- | --- | --- | --- |
+| 10 m | 96.1 % | 82.1 % | 8.6 % | 19.7 % / 14.2 % |
+| **12 m** | **97.5 %** | **85.4 %** | **8.6 %** | **24.5 % / 16.9 %** |
+| 15 m | (pooled 95.2 %) | | 15.7 % | (pooled 26.9 %) |
+
+**Provisional choice: D = 12 m, A = 20°, min share 0.5**, one value for all areas
+so new areas need no recalibration (rule 8). Area-specific thresholds would fit
+better but are not reusable. Limitations: negatives are few and come from Krems
+only; `SIDEWALK_MAX_DIST_M` therefore joins the WP3 sensitivity analysis.
+**Visual spot check in QGIS, 2026-12-10** (`data/interim/osm/<gebiet>_footway_samples.gpkg`,
+`group = 'candidate'`, `share_d12_a20 >= 0.5` = sidewalk): Margareten looks
+consistent; Krems looks patchy but plausible on the sampled ways. The patchiness
+is expected because the explicitly tagged `footway=sidewalk` ways (the main
+streets in Krems) are not candidates. Krems shows many short green pieces:
+half of the 823 free-standing candidates are shorter than 13 m (connectors to
+entrances, crossings, stops), but ways under 15 m carry only 12 % of their length
+(2.9 km; Margareten 13 %). No rule change; the non-axis category must be
+reported by length, not by count (see WP3).
+
+Also added: explicit `ignorieren` row for `highway=path` without `foot` and
+`bicycle` (Krems 519 ways).
+
 ### GIP side: rules filled in 2026-12-10
 
 **Primary criterion is the edge's `form_of_way`**, not the strip's offset. The

@@ -115,6 +115,7 @@ Four free parameters. Keep them as named constants in one module.
 | bearing tolerance | to be set on the sample | guards against parallel streets |
 | segment length | 25 m | resolution setting |
 | coverage threshold | 0.5 | fraction to boolean |
+| sidewalk distance for untagged OSM footways | 12 m | from WP2 calibration (`SIDEWALK_MAX_DIST_M`); decides which untagged footways count as sidewalks |
 
 Fix them on a small, manually inspected sample **before** running on the whole
 area. Then repeat the analysis with at least two other values of each, **varied
@@ -133,6 +134,12 @@ are neither dropped nor mixed into the street-based figures.
 
 Keep this strictly apart from the four-class table. It has its own small result
 section.
+
+**Report it by length, not by count.** In OSM about half of the untagged
+footways classified as free-standing are shorter than 13 m (connectors from the
+sidewalk to entrances, crossings and stops; Krems 823 ways but only 23.4 km).
+A count would be dominated by these pieces; length is not (ways under 15 m are
+12–13 % of the length). Finding from the WP2 footway calibration.
 
 ## Definition of done
 
