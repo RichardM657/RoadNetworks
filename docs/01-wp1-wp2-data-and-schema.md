@@ -666,7 +666,14 @@ Still to ask, in this order:
 2. **Vintage:** the newest OGD export is GIP 2604 (30.04.2026); OSM is cut to the
    same date from the history file. Acceptable, or should a newer GIP export be
    requested?
-3. Q5 below (completeness of strips in Krems) stays as it is.
+3. Q5 below (completeness of strips in Krems), sharpened: strips are there
+   (1176 Gehweg strips, 98.6 km), but 92 % carry the width 1.5 m.
+4. **Attributes** (from docs/attributinventar.md): confirm that no attribute
+   enters the WP4 comparison (width not compared, side only secondary). Is the
+   GIP surface from the routing export (`LINEAR_USE_PART`) worth adding?
+
+Email draft (German) with these questions: 2026-12-10, in the chat; to be sent by
+the student.
 
 Original question list:
 
